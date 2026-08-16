@@ -1,0 +1,24 @@
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { useMemo, useState } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+
+import { AppShell } from "@/components/app-shell";
+import { useThemeContext } from "@/lib/theme-provider";
+
+function dateText(date: Date, locale: string, options: Intl.DateTimeFormatOptions) { try { return new Intl.DateTimeFormat(locale, options).format(date); } catch { return date.toLocaleDateString(); } }
+export default function CalendarScreen() {
+  const { colors } = useThemeContext();
+  const [anchor, setAnchor] = useState(new Date());
+  const days = useMemo(() => { const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1); const last = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0); return Array.from({ length: last.getDate() }, (_, index) => new Date(anchor.getFullYear(), anchor.getMonth(), index + 1)); }, [anchor]);
+  const move = (delta: number) => setAnchor((current) => new Date(current.getFullYear(), current.getMonth() + delta, 1));
+  const today = new Date();
+  return <AppShell title="التقويم" subtitle="هجري وميلادي" back>
+    <View style={styles.container}><View style={[styles.todayCard, { backgroundColor: colors.primary }]}><Text style={styles.todayLabel}>تاريخ اليوم</Text><Text style={styles.todayHijri}>{dateText(today, "ar-SA-u-ca-islamic", { day: "numeric", month: "long", year: "numeric" })}</Text><Text style={styles.todayGregorian}>{dateText(today, "ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</Text></View>
+      <View style={styles.monthNav}><Pressable onPress={() => move(-1)} style={({ pressed }) => [styles.navButton, { backgroundColor: colors.surface, opacity: pressed ? 0.65 : 1 }]}><MaterialIcons name="chevron-right" size={25} color={colors.primary} /></Pressable><Text style={[styles.monthName, { color: colors.foreground }]}>{dateText(anchor, "ar-EG", { month: "long", year: "numeric" })}</Text><Pressable onPress={() => move(1)} style={({ pressed }) => [styles.navButton, { backgroundColor: colors.surface, opacity: pressed ? 0.65 : 1 }]}><MaterialIcons name="chevron-left" size={25} color={colors.primary} /></Pressable></View>
+      <View style={[styles.weekHeader, { backgroundColor: `${colors.primary}0D` }]}>{["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"].map((day) => <Text key={day} style={[styles.weekText, { color: colors.primary }]}>{day}</Text>)}</View>
+      <FlatList data={days} keyExtractor={(item) => item.toISOString()} contentContainerStyle={styles.list} renderItem={({ item }) => { const isToday = item.toDateString() === today.toDateString(); return <View style={[styles.dayRow, { backgroundColor: isToday ? `${colors.primary}12` : colors.surface, borderColor: isToday ? `${colors.primary}30` : colors.border }]}><View style={[styles.dateBadge, { backgroundColor: isToday ? colors.primary : `${colors.accent}15` }]}><Text style={[styles.dateDay, { color: isToday ? "#FFFFFF" : colors.accent }]}>{dateText(item, "ar-EG", { day: "numeric" })}</Text></View><View style={styles.dayBody}><Text style={[styles.hijriDate, { color: colors.foreground }]}>{dateText(item, "ar-SA-u-ca-islamic", { day: "numeric", month: "long", year: "numeric" })}</Text><Text style={[styles.gregorianDate, { color: colors.muted }]}>{dateText(item, "ar-EG", { weekday: "long", day: "numeric", month: "long" })}</Text></View></View>; }} />
+    </View>
+  </AppShell>;
+}
+
+const styles = StyleSheet.create({ container: { flex: 1, paddingHorizontal: 20 }, todayCard: { borderRadius: 23, padding: 20, minHeight: 125 }, todayLabel: { color: "rgba(255,255,255,0.76)", fontSize: 12, fontWeight: "700", textAlign: "right" }, todayHijri: { color: "#FFFFFF", fontSize: 20, fontWeight: "800", lineHeight: 32, textAlign: "right", marginTop: 5 }, todayGregorian: { color: "rgba(255,255,255,0.87)", fontSize: 12, textAlign: "right", marginTop: 3 }, monthNav: { height: 65, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, navButton: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" }, monthName: { fontSize: 17, fontWeight: "800", textAlign: "center" }, weekHeader: { minHeight: 36, borderRadius: 12, alignItems: "center", justifyContent: "space-around", flexDirection: "row", paddingHorizontal: 4 }, weekText: { fontSize: 9, fontWeight: "800" }, list: { gap: 8, paddingVertical: 14, paddingBottom: 34 }, dayRow: { minHeight: 64, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, flexDirection: "row", alignItems: "center", gap: 12, padding: 10 }, dateBadge: { width: 43, height: 43, borderRadius: 14, alignItems: "center", justifyContent: "center" }, dateDay: { fontSize: 17, fontWeight: "800" }, dayBody: { flex: 1 }, hijriDate: { fontSize: 14, fontWeight: "700", textAlign: "right" }, gregorianDate: { fontSize: 11, marginTop: 4, textAlign: "right" } });
